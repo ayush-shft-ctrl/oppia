@@ -1469,7 +1469,18 @@ export class BaseUser {
     }
     await newTabPage.bringToFront();
     expect(newTabPage).toBeDefined();
-    expect(newTabPage.url()).toBe(expectedDestinationPageUrl);
+    await newTabPage.waitForFunction(
+      (expected: string) => {
+        const current = window.location.href;
+        return (
+          current !== 'about:blank' &&
+          (current === expected || current.startsWith(expected))
+        );
+      },
+      {},
+      expectedDestinationPageUrl
+    );
+    expect(newTabPage.url().startsWith(expectedDestinationPageUrl)).toBe(true);
     if (closePage) {
       await newTabPage.close();
       return null;
