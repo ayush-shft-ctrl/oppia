@@ -125,4 +125,35 @@ describe('GuppyInitializationService', () => {
       guppyInitializationService.activate();
     }).not.toThrowError();
   });
+
+  it('should prune stale guppy instances removed from DOM', function () {
+    let mockDocument = document.createElement('div');
+    mockDocument.classList.add('guppy-div-creator', 'guppy_active');
+    document.body.appendChild(mockDocument);
+
+    guppyInitializationService.init('guppy-div-creator', 'placeholder', 'x');
+    expect(
+      guppyInitializationService.getGuppyInstances().length
+    ).toBeGreaterThan(0);
+
+    mockDocument.remove();
+
+    guppyInitializationService.init('guppy-div-creator', 'placeholder', 'y');
+    expect(guppyInitializationService.getGuppyInstances().length).toBe(0);
+  });
+
+  it('should prune previous instance when re-initializing on same DOM element', function () {
+    let mockDocument = document.createElement('div');
+    mockDocument.classList.add('guppy-div-creator');
+    document.body.appendChild(mockDocument);
+
+    guppyInitializationService.init('guppy-div-creator', 'placeholder', 'x');
+    expect(guppyInitializationService.getGuppyInstances().length).toBe(1);
+
+    // Re-initialize on the same element (e.g. retry flow)
+    guppyInitializationService.init('guppy-div-creator', 'placeholder', 'x');
+    expect(guppyInitializationService.getGuppyInstances().length).toBe(1);
+
+    mockDocument.remove();
+  });
 });

@@ -47,6 +47,12 @@ export class GuppyInitializationService {
 
   constructor(private lazyCssLoaderService: LazyCssLoaderService) {}
 
+  private pruneStaleInstances(): void {
+    this.guppyInstances = this.guppyInstances.filter(
+      obj => document.getElementById(obj.divId) !== null
+    );
+  }
+
   init(
     guppyDivClassName: string,
     placeholderText: string,
@@ -54,6 +60,20 @@ export class GuppyInitializationService {
   ): void {
     this.onScreenKeyboardShown = false;
     let guppyDivs = document.querySelectorAll('.' + guppyDivClassName);
+
+    const existingIds = new Set<string>();
+    for (let i = 0; i < guppyDivs.length; i++) {
+      if (guppyDivs[i].id) {
+        existingIds.add(guppyDivs[i].id);
+      }
+    }
+
+    this.guppyInstances = this.guppyInstances.filter(
+      obj =>
+        !existingIds.has(obj.divId) &&
+        document.getElementById(obj.divId) !== null
+    );
+
     let divId, guppyInstance;
     let mathInteractionsService = new MathInteractionsService();
     // Guppy editors can be rendered on any page that embeds a math
@@ -113,12 +133,17 @@ export class GuppyInitializationService {
   }
 
   activate(): void {
+    this.pruneStaleInstances();
     if (this.guppyInstances.length === 0) {
       return;
     }
     const mostRecentGuppyObject =
       this.guppyInstances[this.guppyInstances.length - 1];
     mostRecentGuppyObject.guppyInstance.activate();
+  }
+
+  getGuppyInstances(): GuppyObject[] {
+    return this.guppyInstances;
   }
 
   getShowOSK(): boolean {
